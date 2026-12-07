@@ -1,0 +1,35 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: |
+          unzip -oq ./*.zip
+          cp -r csa/. .
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create Android folder
+        run: |
+          flutter create --org com.classscore --project-name class_score_analyser --platforms=android _tmp
+          cp -r _tmp/android .
+          rm -rf _tmp
+          sed -i 's/android:label="[^"]*"/android:label="Class Score Analyser"/' android/app/src/main/AndroidManifest.xml
+      - run: flutter pub get
+      - name: Unit tests
+        continue-on-error: true
+        run: flutter test --reporter expanded
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: class-score-analyser-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
